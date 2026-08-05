@@ -3571,6 +3571,12 @@ void Player::addManaSpent(uint64_t amount) {
 }
 
 void Player::addExperience(const std::shared_ptr<Creature> &target, uint64_t exp, bool sendText /* = false*/) {
+	static constexpr uint32_t spiritLevelCap = 100;
+	if (level >= spiritLevelCap) {
+		levelPercent = 0;
+		sendStats();
+		return;
+	}
 	uint64_t currLevelExp = getExpForLevel(level);
 	uint64_t nextLevelExp = getExpForLevel(level + 1);
 	uint64_t rawExp = exp;
@@ -3612,6 +3618,14 @@ void Player::addExperience(const std::shared_ptr<Creature> &target, uint64_t exp
 		animusMasteryMultiplier = animusMastery().getExperienceMultiplier();
 		exp *= animusMasteryMultiplier;
 	}
+
+	const uint64_t capExperience = getExpForLevel(spiritLevelCap + 1) - 1;
+	if (experience >= capExperience) {
+		levelPercent = 0;
+		sendStats();
+		return;
+	}
+	exp = std::min(exp, capExperience - experience);
 
 	experience += exp;
 
