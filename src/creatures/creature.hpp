@@ -733,6 +733,15 @@ public:
 	void setCombatDamage(const CombatDamage &damage);
 	CombatDamage getCombatDamage() const;
 
+	void applySpiritPhysicalDefenseReduction() { spiritPhysicalDefenseReductionUntil = OTSYS_TIME() + 5000; }
+	void applySpiritMagicDefenseReduction() { spiritMagicDefenseReductionUntil = OTSYS_TIME() + 5000; }
+	void applySpiritPhysicalAttackReduction() { spiritPhysicalAttackReductionUntil = OTSYS_TIME() + 5000; }
+	void applySpiritMagicAttackReduction() { spiritMagicAttackReductionUntil = OTSYS_TIME() + 5000; }
+	bool hasSpiritPhysicalDefenseReduction() const { return OTSYS_TIME() < spiritPhysicalDefenseReductionUntil; }
+	bool hasSpiritMagicDefenseReduction() const { return OTSYS_TIME() < spiritMagicDefenseReductionUntil; }
+	bool hasSpiritPhysicalAttackReduction() const { return OTSYS_TIME() < spiritPhysicalAttackReductionUntil; }
+	bool hasSpiritMagicAttackReduction() const { return OTSYS_TIME() < spiritMagicAttackReductionUntil; }
+
 protected:
 	enum FlagAsyncClass_t : uint8_t {
 		AsyncTaskRunning = 1 << 0,
@@ -781,6 +790,10 @@ protected:
 	uint32_t lastStepCost = 1;
 	uint16_t baseSpeed = 110;
 	uint32_t mana = 0;
+	uint64_t spiritPhysicalDefenseReductionUntil = 0;
+	uint64_t spiritMagicDefenseReductionUntil = 0;
+	uint64_t spiritPhysicalAttackReductionUntil = 0;
+	uint64_t spiritMagicAttackReductionUntil = 0;
 	int32_t varSpeed = 0;
 	int32_t health = 1000;
 	int32_t healthMax = 1000;

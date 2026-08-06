@@ -7140,6 +7140,25 @@ bool Game::combatBlockHit(CombatDamage &damage, const std::shared_ptr<Creature> 
 		return false;
 	}
 
+	// Spirit weakening debuffs last five seconds and modify real combat
+	// damage by one percent. Physical and magical damage are kept separate.
+	auto applySpiritWeakening = [&](auto &part) {
+		if (part.value >= 0 || part.type == COMBAT_NONE) {
+			return;
+		}
+		const bool physical = part.type == COMBAT_PHYSICALDAMAGE;
+		if (attacker && ((physical && attacker->hasSpiritPhysicalAttackReduction())
+						 || (!physical && attacker->hasSpiritMagicAttackReduction()))) {
+			part.value = static_cast<int32_t>(std::round(static_cast<double>(part.value) * 0.99));
+		}
+		if ((physical && target->hasSpiritPhysicalDefenseReduction())
+			|| (!physical && target->hasSpiritMagicDefenseReduction())) {
+			part.value = static_cast<int32_t>(std::round(static_cast<double>(part.value) * 1.01));
+		}
+	};
+	applySpiritWeakening(damage.primary);
+	applySpiritWeakening(damage.secondary);
+
 	// Skill dodge (ruse)
 	if (targetPlayer) {
 		auto chance = targetPlayer->getDodgeChance();

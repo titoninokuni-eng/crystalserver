@@ -2689,6 +2689,27 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 				targetDamage.fatal = true;
 			}
 
+			// Each spirit weakening effect rolls independently on any harmful hit.
+			// Chances are stored in hundredths (100 = 1.00%). Reapplying an
+			// effect refreshes its five-second duration; effects never stack.
+			if (targetDamage.primary.value < 0 || targetDamage.secondary.value < 0) {
+				auto proc = [](int32_t chance) {
+					return chance > 0 && uniform_random(1, 10000) <= chance;
+				};
+				if (proc(std::max<int32_t>(0, player->getStorageValue(760012)))) {
+					targetCreature->applySpiritPhysicalDefenseReduction();
+				}
+				if (proc(std::max<int32_t>(0, player->getStorageValue(760013)))) {
+					targetCreature->applySpiritMagicDefenseReduction();
+				}
+				if (proc(std::max<int32_t>(0, player->getStorageValue(760014)))) {
+					targetCreature->applySpiritPhysicalAttackReduction();
+				}
+				if (proc(std::max<int32_t>(0, player->getStorageValue(760015)))) {
+					targetCreature->applySpiritMagicAttackReduction();
+				}
+			}
+
 			// If is single target, apply the damage directly
 			if (isSingleCombat) {
 				damage = targetDamage;
