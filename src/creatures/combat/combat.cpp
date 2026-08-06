@@ -2551,18 +2551,19 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 		const int32_t rand = uniform_random(1, 100) * 100;
 		bool canApplyCritical = (baseCriticalHitChance != 0 && rand <= baseCriticalHitChance);
 
-		// Bonus Fatal - Tier
+		// Spirit piercing is independent from critical hits. Percentages use
+		// hundredths in storage (100 = 1.00%); every spirit starts at 2.00%.
 		bool canApplyFatal = false;
+		double fatalChance = 2.0 + static_cast<double>(std::max<int32_t>(0, player->getStorageValue(760010))) / 100.0;
 		if (const auto &playerWeapon = player->getInventoryItem(CONST_SLOT_LEFT); playerWeapon && playerWeapon->getTier() > 0) {
-			double fatalChance = playerWeapon->getFatalChance();
+			fatalChance += playerWeapon->getFatalChance();
 			if (const auto &playerBoots = player->getInventoryItem(CONST_SLOT_FEET); playerBoots && playerBoots->getTier() > 0) {
 				double amplifiedChance = playerBoots->getAmplificationChance();
 				fatalChance *= (amplifiedChance / 100.0) + 1.0;
 			}
-
-			double randomRoll = uniform_random(1, 100) / 1.0;
-			canApplyFatal = (fatalChance > 0 && randomRoll < fatalChance);
 		}
+		double randomRoll = uniform_random(1, 10000) / 100.0;
+		canApplyFatal = fatalChance > 0 && randomRoll <= fatalChance;
 
 		// Bonus Low Blow Charm
 		int32_t criticalHitLowBlowChance = 0;
@@ -2686,8 +2687,6 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 
 			if (canApplyFatal) {
 				targetDamage.fatal = true;
-				targetDamage.primary.value += static_cast<int32_t>(std::round(targetDamage.primary.value * 0.6));
-				targetDamage.secondary.value += static_cast<int32_t>(std::round(targetDamage.secondary.value * 0.6));
 			}
 
 			// If is single target, apply the damage directly

@@ -7361,14 +7361,14 @@ uint16_t Player::getSkillLevel(skills_t skill) const {
 		skillLevel += m_wheelPlayer->getStat(WheelStat_t::MANA_LEECH);
 		skillLevel += equippedWeaponProficiency.manaLeech; // Proficiency Perk: manaLeech
 	} else if (skill == SKILL_CRITICAL_HIT_DAMAGE) {
-		skillLevel += 1000; // Flag Bonus
+		skillLevel += 3500; // Spirit base: +35% critical damage
 		skillLevel += m_wheelPlayer->getStat(WheelStat_t::CRITICAL_DAMAGE);
 		skillLevel += m_wheelPlayer->getMajorStatConditional("Combat Mastery", WheelMajor_t::CRITICAL_DMG_2);
 		skillLevel += m_wheelPlayer->getMajorStatConditional("Ballistic Mastery", WheelMajor_t::CRITICAL_DMG);
 		skillLevel += m_wheelPlayer->checkAvatarSkill(WheelAvatarSkill_t::CRITICAL_DAMAGE);
 		skillLevel += equippedWeaponProficiency.critExtraDamage; // Proficiency Perk: critExtraDamage
 	} else if (skill == SKILL_CRITICAL_HIT_CHANCE) {
-		skillLevel += 500; // Summer Update 2025 - Flag Bonus
+		skillLevel += 1000; // Spirit base: 10% critical chance
 		skillLevel += equippedWeaponProficiency.critHitChance; // Summer Update 2025 - Proficiency Perk: critHitChance
 
 		const int32_t avatarCritChance = m_wheelPlayer->checkAvatarSkill(WheelAvatarSkill_t::CRITICAL_CHANCE);
@@ -12018,9 +12018,12 @@ bool Player::hasPermittedConditionInPZ() const {
 }
 
 uint16_t Player::getDodgeChance() const {
+	// Every spirit has 2.00% base dodge. Talent bonuses are persisted in
+	// hundredths (100 = 1.00%) and stack with forge/wheel dodge.
+	uint32_t finalChance = 200 + static_cast<uint32_t>(std::max<int32_t>(0, getStorageValue(760011)));
 	const auto &playerArmor = getInventoryItem(CONST_SLOT_ARMOR);
 	if (!playerArmor || !playerArmor->getTier()) {
-		return 0;
+		return static_cast<uint16_t>(std::min<uint32_t>(10000, finalChance + m_wheelPlayer->getStat(WheelStat_t::DODGE)));
 	}
 
 	double chance = playerArmor->getDodgeChance();
@@ -12030,9 +12033,9 @@ uint16_t Player::getDodgeChance() const {
 		chance *= (1.0 + amplification);
 	}
 
-	uint16_t finalChance = static_cast<uint16_t>(chance * 100.0);
+	finalChance += static_cast<uint32_t>(chance * 100.0);
 	finalChance += m_wheelPlayer->getStat(WheelStat_t::DODGE);
-	return finalChance;
+	return static_cast<uint16_t>(std::min<uint32_t>(10000, finalChance));
 }
 
 bool Player::isRandomMounted() const {
