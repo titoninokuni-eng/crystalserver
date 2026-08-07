@@ -1,7 +1,7 @@
 SpiritTalents = SpiritTalents or {}
 
 local T = SpiritTalents
-T.version = 5
+T.version = 6
 T.opcode = 72
 T.maxLevel = 100
 T.maxTotal = 50
@@ -10,6 +10,7 @@ T.maxLegion = 40
 T.legionChoiceLevel = 20
 T.effectSubId = 9120
 T.regenerationSubId = 9121
+T.speedSubId = 9122
 T.storage = {
 	legion = 760001,
 	piercingBonus = 760010,
@@ -30,6 +31,10 @@ T.storage = {
 	physicalAttackPercent = 760025,
 	magicAttackPercent = 760026,
 	physicalDefensePercent = 760027,
+	criticalChanceBonus = 760028,
+	criticalDamageBonus = 760029,
+	lifeLeechAmount = 760030,
+	manaLeechAmount = 760031,
 	elementAttackBase = 761000,
 	elementDefenseBase = 761100,
 	nodeBase = 760100,
@@ -374,6 +379,10 @@ function T.applyEffects(player)
 	player:setStorageValue(T.storage.physicalAttackPercent, math.max(0, totals.physicalAttackPercent))
 	player:setStorageValue(T.storage.magicAttackPercent, math.max(0, totals.magicAttackPercent))
 	player:setStorageValue(T.storage.physicalDefensePercent, math.max(0, totals.physicalDefensePercent))
+	player:setStorageValue(T.storage.criticalChanceBonus, math.max(0, totals.criticalChance))
+	player:setStorageValue(T.storage.criticalDamageBonus, math.max(0, totals.criticalDamage))
+	player:setStorageValue(T.storage.lifeLeechAmount, math.max(0, totals.lifeLeechAmount))
+	player:setStorageValue(T.storage.manaLeechAmount, math.max(0, totals.manaLeechAmount))
 	player:setStorageValue(T.storage.healthRegeneration, math.max(0, totals.healthRegeneration))
 	local manaRegeneration = math.max(0, totals.manaRegeneration)
 	local elementalTypes = {
@@ -396,16 +405,18 @@ function T.applyEffects(player)
 	condition:setParameter(CONDITION_PARAM_STAT_MAXMANAPOINTSPERCENT, 100 + totals.maxMana)
 	condition:setParameter(CONDITION_PARAM_STAT_MAXHITPOINTS, totals.maxHealthFlat)
 	condition:setParameter(CONDITION_PARAM_STAT_MAXMANAPOINTS, totals.maxManaFlat)
-	condition:setParameter(CONDITION_PARAM_SKILL_CRITICAL_HIT_CHANCE, totals.criticalChance)
-	condition:setParameter(CONDITION_PARAM_SKILL_CRITICAL_HIT_DAMAGE, totals.criticalDamage)
-	condition:setParameter(CONDITION_PARAM_SKILL_LIFE_LEECH_AMOUNT, totals.lifeLeechAmount)
-	condition:setParameter(CONDITION_PARAM_SKILL_MANA_LEECH_AMOUNT, totals.manaLeechAmount)
 	condition:setParameter(CONDITION_PARAM_SKILL_MELEEPERCENT, 100 + totals.melee)
 	condition:setParameter(CONDITION_PARAM_SKILL_DISTANCEPERCENT, 100 + totals.distance)
 	condition:setParameter(CONDITION_PARAM_SKILL_SHIELDPERCENT, 100 + totals.shield)
 	condition:setParameter(CONDITION_PARAM_STAT_MAGICPOINTSPERCENT, 100 + totals.magic)
-	condition:setParameter(CONDITION_PARAM_SPEED, totals.speed)
 	player:addCondition(condition)
+	player:removeCondition(CONDITION_HASTE, CONDITIONID_DEFAULT, T.speedSubId)
+	if totals.speed > 0 then
+		local speed = Condition(CONDITION_HASTE, CONDITIONID_DEFAULT, T.speedSubId)
+		speed:setParameter(CONDITION_PARAM_TICKS, -1)
+		speed:setParameter(CONDITION_PARAM_SPEED, totals.speed)
+		player:addCondition(speed)
+	end
 	if totals.manaRegenerationPercent > 0 then
 		manaRegeneration = manaRegeneration + math.max(1, math.floor(player:getMaxMana() * totals.manaRegenerationPercent / 100 + 0.5))
 	end

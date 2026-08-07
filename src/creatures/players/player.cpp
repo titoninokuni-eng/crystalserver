@@ -7334,6 +7334,17 @@ int32_t Player::getSkill(skills_t skilltype, SkillsId_t skillinfo) const {
 uint16_t Player::getSkillLevel(skills_t skill) const {
 	auto skillLevel = getLoyaltySkill(skill);
 	skillLevel = std::max<int32_t>(0, skillLevel + varSkills[skill]);
+	// Spirit talent bonuses live in storages so combat and !status read the
+	// same values even when no transient attribute condition is involved.
+	if (skill == SKILL_CRITICAL_HIT_CHANCE) {
+		skillLevel += std::max<int32_t>(0, getStorageValue(760028));
+	} else if (skill == SKILL_CRITICAL_HIT_DAMAGE) {
+		skillLevel += std::max<int32_t>(0, getStorageValue(760029));
+	} else if (skill == SKILL_LIFE_LEECH_AMOUNT) {
+		skillLevel += std::max<int32_t>(0, getStorageValue(760030));
+	} else if (skill == SKILL_MANA_LEECH_AMOUNT) {
+		skillLevel += std::max<int32_t>(0, getStorageValue(760031));
+	}
 
 	const auto &maxValuePerSkill = getMaxValuePerSkill();
 	if (const auto it = maxValuePerSkill.find(skill);
