@@ -43,7 +43,9 @@
 static SpiritElement_t inferSpiritElement(const CombatDamage &damage) {
 	if (damage.spiritElement < SPIRIT_ELEMENT_COUNT) return damage.spiritElement;
 	switch (damage.primary.type) {
-		case COMBAT_PHYSICALDAMAGE: return SPIRIT_ELEMENT_PHYSICAL;
+		// Physical is a second-layer damage family, not an elemental school.
+		// Wind damage must be opted into explicitly with the spirit element param.
+		case COMBAT_PHYSICALDAMAGE: return SPIRIT_ELEMENT_NONE;
 		case COMBAT_FIREDAMAGE: return SPIRIT_ELEMENT_FIRE;
 		case COMBAT_HOLYDAMAGE: return SPIRIT_ELEMENT_HOLY;
 		case COMBAT_ICEDAMAGE: return SPIRIT_ELEMENT_ICE;

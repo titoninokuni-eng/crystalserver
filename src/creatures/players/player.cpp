@@ -12047,6 +12047,9 @@ constexpr uint32_t SPIRIT_PHYSICAL_ATTACK_BONUS_STORAGE = 760018;
 constexpr uint32_t SPIRIT_MAGIC_ATTACK_BONUS_STORAGE = 760019;
 constexpr uint32_t SPIRIT_PHYSICAL_DEFENSE_BONUS_STORAGE = 760020;
 constexpr uint32_t SPIRIT_MAGIC_DEFENSE_BONUS_STORAGE = 760021;
+constexpr uint32_t SPIRIT_PHYSICAL_ATTACK_PERCENT_STORAGE = 760025;
+constexpr uint32_t SPIRIT_MAGIC_ATTACK_PERCENT_STORAGE = 760026;
+constexpr uint32_t SPIRIT_PHYSICAL_DEFENSE_PERCENT_STORAGE = 760027;
 constexpr uint32_t SPIRIT_ELEMENT_ATTACK_STORAGE_BASE = 761000;
 constexpr uint32_t SPIRIT_ELEMENT_DEFENSE_STORAGE_BASE = 761100;
 
@@ -12110,15 +12113,18 @@ int32_t Player::getSpiritBaseDefensePower() const {
 }
 
 int32_t Player::getSpiritPhysicalAttack() const {
-	return getSpiritBaseAttackPower() + nonNegativeStorage(*this, SPIRIT_PHYSICAL_ATTACK_BONUS_STORAGE);
+	const int32_t value = getSpiritBaseAttackPower() + nonNegativeStorage(*this, SPIRIT_PHYSICAL_ATTACK_BONUS_STORAGE);
+	return static_cast<int32_t>(std::lround(value * (1.0 + nonNegativeStorage(*this, SPIRIT_PHYSICAL_ATTACK_PERCENT_STORAGE) / 10000.0)));
 }
 
 int32_t Player::getSpiritMagicAttack() const {
-	return getSpiritBaseAttackPower() + nonNegativeStorage(*this, SPIRIT_MAGIC_ATTACK_BONUS_STORAGE);
+	const int32_t value = getSpiritBaseAttackPower() + nonNegativeStorage(*this, SPIRIT_MAGIC_ATTACK_BONUS_STORAGE);
+	return static_cast<int32_t>(std::lround(value * (1.0 + nonNegativeStorage(*this, SPIRIT_MAGIC_ATTACK_PERCENT_STORAGE) / 10000.0)));
 }
 
 int32_t Player::getSpiritPhysicalDefense() const {
-	return getSpiritBaseDefensePower() + nonNegativeStorage(*this, SPIRIT_PHYSICAL_DEFENSE_BONUS_STORAGE);
+	const int32_t value = getSpiritBaseDefensePower() + nonNegativeStorage(*this, SPIRIT_PHYSICAL_DEFENSE_BONUS_STORAGE);
+	return static_cast<int32_t>(std::lround(value * (1.0 + nonNegativeStorage(*this, SPIRIT_PHYSICAL_DEFENSE_PERCENT_STORAGE) / 10000.0)));
 }
 
 int32_t Player::getSpiritMagicDefense() const {

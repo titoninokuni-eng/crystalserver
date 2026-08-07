@@ -3,7 +3,7 @@ SpiritCombat = SpiritCombat or {}
 SpiritCombat.PHYSICAL = "physical"
 SpiritCombat.MAGIC = "magic"
 SpiritCombat.elements = {
-	physical = SPIRIT_ELEMENT_PHYSICAL, fire = SPIRIT_ELEMENT_FIRE,
+	wind = SPIRIT_ELEMENT_WIND, fire = SPIRIT_ELEMENT_FIRE,
 	holy = SPIRIT_ELEMENT_HOLY, ice = SPIRIT_ELEMENT_ICE,
 	dark = SPIRIT_ELEMENT_DARK, curse = SPIRIT_ELEMENT_CURSE,
 	earth = SPIRIT_ELEMENT_EARTH, poison = SPIRIT_ELEMENT_POISON,

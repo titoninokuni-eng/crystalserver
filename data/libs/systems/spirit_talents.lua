@@ -1,7 +1,7 @@
 SpiritTalents = SpiritTalents or {}
 
 local T = SpiritTalents
-T.version = 4
+T.version = 5
 T.opcode = 72
 T.maxLevel = 100
 T.maxTotal = 50
@@ -27,6 +27,9 @@ T.storage = {
 	attackSpeedBonus = 760022,
 	healthRegeneration = 760023,
 	manaRegeneration = 760024,
+	physicalAttackPercent = 760025,
+	magicAttackPercent = 760026,
+	physicalDefensePercent = 760027,
 	elementAttackBase = 761000,
 	elementDefenseBase = 761100,
 	nodeBase = 760100,
@@ -51,11 +54,27 @@ function T.record(player, action, detail)
 	player:kv():set(T.keys.history, history)
 end
 
-local neutralNames = {
-	"Centelha Vital", "Reserva Astral", "Passo Etéreo", "Instinto", "Foco",
-	"Vigor", "Clareza", "Impulso", "Tenacidade", "Percepcao",
-	"Essencia Densa", "Mente Serena", "Fluxo", "Impacto", "Protecao",
-	"Persistencia", "Convergencia", "Despertar", "Potencial", "Transcendencia",
+local neutralNodes = {
+	{ "Vitalidade", 100, "maxHealth", 1, "+1% de Vida Maxima" },
+	{ "Reserva Astral", 250, "maxMana", 1, "+1% de Mana Maxima" },
+	{ "Resistencia Elemental", 500, "allElementDefense", 1, "+1% em todas as Defesas Elementais" },
+	{ "Agilidade de Combate", 250, "attackSpeed", 100, "+1% de Velocidade de Ataque" },
+	{ "Foco Astral", 100, "maxMana", 1, "+1% de Mana Maxima" },
+	{ "Ruina Mistica", 250, "magicDefenseReductionChance", 100, "1% de chance de reduzir a Defesa Magica do alvo em qualquer ataque" },
+	{ "Fratura Corporal", 500, "physicalDefenseReductionChance", 100, "1% de chance de reduzir a Defesa Fisica do alvo em qualquer ataque" },
+	{ "Precisao Critica", 250, "criticalChance", 100, "+1% de Chance Critica" },
+	{ "Couraca", 100, "physicalDefensePercent", 100, "+1% de Defesa Fisica" },
+	{ "Mente Expandida", 250, "maxMana", 2, "+2% de Mana Maxima" },
+	{ "Instinto Evasivo", 500, "dodgeChance", 100, "+1% de Chance de Evasao" },
+	{ "Manto Elemental", 250, "allElementDefense", 1, "+1% em todas as Defesas Elementais" },
+	{ "Essencia Vital", 100, "maxHealth", 1, "+1% de Vida Maxima" },
+	{ "Fluxo de Mana", 250, "manaRegenerationPercent", 1, "+1% da Mana Maxima regenerada por segundo" },
+	{ "Drenagem Astral", 500, "manaLeechAmount", 100, "+1% de Drenagem de Mana" },
+	{ "Impacto Critico", 250, "criticalDamage", 100, "+1% de Dano Critico" },
+	{ "Passo Etereo", 100, "speed", 10, "+10 de Velocidade" },
+	{ "Potencia Mistica", 250, "magicAttackPercent", 100, "+1% de Dano Magico" },
+	{ "Vampirismo", 500, "lifeLeechAmount", 100, "+1% de Vampirismo" },
+	{ "Potencia Corporal", 250, "physicalAttackPercent", 100, "+1% de Dano Fisico" },
 }
 
 local natureThemes = {
@@ -79,15 +98,14 @@ local function addNode(node)
 	T.nodes[node.id] = node
 end
 
-for id, name in ipairs(neutralNames) do
+for id, definition in ipairs(neutralNodes) do
 	local branchStart = math.floor((id - 1) / 4) * 4 + 1
 	local layer = id - branchStart + 1
-	local effectTypes = { "maxHealth", "maxMana", "speed", "melee", "magic" }
 	addNode({
 		id = id, legion = T.legions.neutral, layer = layer, x = math.floor((id - 1) / 4) + 1, y = layer,
-		cost = layer * 100, prerequisite = nil, connections = neutralConnections[id], startsAtRoot = neutralStarts[id],
-		name = name, description = "Fortalece a forma espiritual.",
-		effect = { type = effectTypes[((id - 1) % #effectTypes) + 1], value = layer },
+		cost = definition[2], prerequisite = nil, connections = neutralConnections[id], startsAtRoot = neutralStarts[id],
+		name = definition[1], description = definition[5],
+		effect = { type = definition[3], value = definition[4] },
 	})
 end
 
@@ -319,15 +337,15 @@ function T.getEffectTotals(player)
 		earthAttack = 0, earthDefense = 0, poisonAttack = 0, poisonDefense = 0,
 		darkEnergyAttack = 0, darkEnergyDefense = 0,
 		gravityAttack = 0, gravityDefense = 0,
-		physicalElementAttack = 0, physicalElementDefense = 0,
+		allElementDefense = 0,
 		piercingChance = 0, dodgeChance = 0,
 		physicalDefenseReductionChance = 0, magicDefenseReductionChance = 0,
 		physicalAttackReductionChance = 0, magicAttackReductionChance = 0,
-		attackSpeed = 0, healthRegeneration = 0, manaRegeneration = 0,
+		attackSpeed = 0, healthRegeneration = 0, manaRegeneration = 0, manaRegenerationPercent = 0,
 		maxHealthFlat = 0, maxManaFlat = 0,
+		physicalAttackPercent = 0, magicAttackPercent = 0, physicalDefensePercent = 0,
 		criticalChance = 0, criticalDamage = 0,
-		lifeLeechChance = 0, lifeLeechAmount = 0,
-		manaLeechChance = 0, manaLeechAmount = 0,
+		lifeLeechAmount = 0, manaLeechAmount = 0,
 	}
 	for id, node in pairs(T.nodes) do
 		if player:hasSpiritTalent(id) and totals[node.effect.type] ~= nil then
@@ -353,15 +371,18 @@ function T.applyEffects(player)
 	player:setStorageValue(T.storage.physicalDefenseBonus, math.max(0, totals.physicalDefense))
 	player:setStorageValue(T.storage.magicDefenseBonus, math.max(0, totals.magicDefense))
 	player:setStorageValue(T.storage.attackSpeedBonus, math.max(0, totals.attackSpeed))
+	player:setStorageValue(T.storage.physicalAttackPercent, math.max(0, totals.physicalAttackPercent))
+	player:setStorageValue(T.storage.magicAttackPercent, math.max(0, totals.magicAttackPercent))
+	player:setStorageValue(T.storage.physicalDefensePercent, math.max(0, totals.physicalDefensePercent))
 	player:setStorageValue(T.storage.healthRegeneration, math.max(0, totals.healthRegeneration))
-	player:setStorageValue(T.storage.manaRegeneration, math.max(0, totals.manaRegeneration))
+	local manaRegeneration = math.max(0, totals.manaRegeneration)
 	local elementalTypes = {
-		"physicalElement", "fire", "holy", "ice", "dark",
+		"wind", "fire", "holy", "ice", "dark",
 		"curse", "earth", "poison", "darkEnergy", "gravity",
 	}
 	for index, key in ipairs(elementalTypes) do
 		local attack = totals[key .. "Attack"] or 0
-		local defense = totals[key .. "Defense"] or 0
+		local defense = (totals[key .. "Defense"] or 0) + totals.allElementDefense
 		if key == "earth" then
 			attack = attack + (totals.earthDamage or 0)
 			defense = defense + (totals.earthResist or 0)
@@ -377,9 +398,7 @@ function T.applyEffects(player)
 	condition:setParameter(CONDITION_PARAM_STAT_MAXMANAPOINTS, totals.maxManaFlat)
 	condition:setParameter(CONDITION_PARAM_SKILL_CRITICAL_HIT_CHANCE, totals.criticalChance)
 	condition:setParameter(CONDITION_PARAM_SKILL_CRITICAL_HIT_DAMAGE, totals.criticalDamage)
-	condition:setParameter(CONDITION_PARAM_SKILL_LIFE_LEECH_CHANCE, totals.lifeLeechChance)
 	condition:setParameter(CONDITION_PARAM_SKILL_LIFE_LEECH_AMOUNT, totals.lifeLeechAmount)
-	condition:setParameter(CONDITION_PARAM_SKILL_MANA_LEECH_CHANCE, totals.manaLeechChance)
 	condition:setParameter(CONDITION_PARAM_SKILL_MANA_LEECH_AMOUNT, totals.manaLeechAmount)
 	condition:setParameter(CONDITION_PARAM_SKILL_MELEEPERCENT, 100 + totals.melee)
 	condition:setParameter(CONDITION_PARAM_SKILL_DISTANCEPERCENT, 100 + totals.distance)
@@ -387,14 +406,18 @@ function T.applyEffects(player)
 	condition:setParameter(CONDITION_PARAM_STAT_MAGICPOINTSPERCENT, 100 + totals.magic)
 	condition:setParameter(CONDITION_PARAM_SPEED, totals.speed)
 	player:addCondition(condition)
+	if totals.manaRegenerationPercent > 0 then
+		manaRegeneration = manaRegeneration + math.max(1, math.floor(player:getMaxMana() * totals.manaRegenerationPercent / 100 + 0.5))
+	end
+	player:setStorageValue(T.storage.manaRegeneration, manaRegeneration)
 	player:removeCondition(CONDITION_REGENERATION, CONDITIONID_DEFAULT, T.regenerationSubId)
-	if totals.healthRegeneration > 0 or totals.manaRegeneration > 0 then
+	if totals.healthRegeneration > 0 or manaRegeneration > 0 then
 		local regeneration = Condition(CONDITION_REGENERATION, CONDITIONID_DEFAULT, T.regenerationSubId)
 		regeneration:setParameter(CONDITION_PARAM_TICKS, -1)
 		regeneration:setParameter(CONDITION_PARAM_HEALTHTICKS, 1000)
 		regeneration:setParameter(CONDITION_PARAM_HEALTHGAIN, totals.healthRegeneration)
 		regeneration:setParameter(CONDITION_PARAM_MANATICKS, 1000)
-		regeneration:setParameter(CONDITION_PARAM_MANAGAIN, totals.manaRegeneration)
+		regeneration:setParameter(CONDITION_PARAM_MANAGAIN, manaRegeneration)
 		player:addCondition(regeneration)
 	end
 end
