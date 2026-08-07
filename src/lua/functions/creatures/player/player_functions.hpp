@@ -39,6 +39,12 @@ class PlayerFunctions {
 	static int luaPlayerGetCharmChance(lua_State* L);
 	static int luaPlayerResetOldCharms(lua_State* L);
 	static int luaPlayerIsPlayer(lua_State* L);
+	static int luaPlayerGetSpiritBaseAttackPower(lua_State* L);
+	static int luaPlayerGetSpiritBaseDefensePower(lua_State* L);
+	static int luaPlayerGetSpiritPhysicalAttack(lua_State* L);
+	static int luaPlayerGetSpiritMagicAttack(lua_State* L);
+	static int luaPlayerGetSpiritPhysicalDefense(lua_State* L);
+	static int luaPlayerGetSpiritMagicDefense(lua_State* L);
 
 	static int luaPlayerGetGuid(lua_State* L);
 	static int luaPlayerGetIp(lua_State* L);

@@ -12038,6 +12038,90 @@ uint16_t Player::getDodgeChance() const {
 	return static_cast<uint16_t>(std::min<uint32_t>(10000, finalChance));
 }
 
+namespace {
+constexpr uint32_t SPIRIT_LEGION_STORAGE = 760001;
+constexpr uint32_t SPIRIT_ATTACK_POWER_BONUS_STORAGE = 760016;
+constexpr uint32_t SPIRIT_DEFENSE_POWER_BONUS_STORAGE = 760017;
+constexpr uint32_t SPIRIT_PHYSICAL_ATTACK_BONUS_STORAGE = 760018;
+constexpr uint32_t SPIRIT_MAGIC_ATTACK_BONUS_STORAGE = 760019;
+constexpr uint32_t SPIRIT_PHYSICAL_DEFENSE_BONUS_STORAGE = 760020;
+constexpr uint32_t SPIRIT_MAGIC_DEFENSE_BONUS_STORAGE = 760021;
+
+int32_t nonNegativeStorage(const Player &player, uint32_t key) {
+	return std::max<int32_t>(0, player.getStorageValue(key));
+}
+} // namespace
+
+int32_t Player::getSpiritBaseAttackPower() const {
+	int32_t power = 10;
+	for (uint32_t reachedLevel = 2; reachedLevel <= level; ++reachedLevel) {
+		if (reachedLevel <= 20) {
+			power += 1;
+			continue;
+		}
+
+		switch (nonNegativeStorage(*this, SPIRIT_LEGION_STORAGE)) {
+			case 1: power += 1; break; // Primordial
+			case 2: power += 3; break; // Solar
+			case 3: power += 2; break; // Cosmico
+			case 4: power += 3; break; // Sombrio
+			case 5: power += 2; break; // Nordico
+			default: power += 1; break;
+		}
+	}
+
+	for (uint8_t slot = CONST_SLOT_RIGHT; slot <= CONST_SLOT_LEFT; ++slot) {
+		const auto &item = inventory[slot];
+		if (item && inventoryAbilities[slot]) {
+			power += std::max<int32_t>(0, item->getAttack());
+		}
+	}
+	return power + nonNegativeStorage(*this, SPIRIT_ATTACK_POWER_BONUS_STORAGE);
+}
+
+int32_t Player::getSpiritBaseDefensePower() const {
+	int32_t power = 10;
+	for (uint32_t reachedLevel = 2; reachedLevel <= level; ++reachedLevel) {
+		if (reachedLevel <= 20) {
+			power += 1;
+			continue;
+		}
+
+		switch (nonNegativeStorage(*this, SPIRIT_LEGION_STORAGE)) {
+			case 1: power += 3; break; // Primordial
+			case 2: power += 1; break; // Solar
+			case 3: power += 2; break; // Cosmico
+			case 4: power += 1; break; // Sombrio
+			case 5: power += 2; break; // Nordico
+			default: power += 1; break;
+		}
+	}
+
+	for (uint8_t slot = CONST_SLOT_RIGHT; slot <= CONST_SLOT_LEFT; ++slot) {
+		const auto &item = inventory[slot];
+		if (item && inventoryAbilities[slot]) {
+			power += std::max<int32_t>(0, item->getDefense());
+		}
+	}
+	return power + nonNegativeStorage(*this, SPIRIT_DEFENSE_POWER_BONUS_STORAGE);
+}
+
+int32_t Player::getSpiritPhysicalAttack() const {
+	return getSpiritBaseAttackPower() + nonNegativeStorage(*this, SPIRIT_PHYSICAL_ATTACK_BONUS_STORAGE);
+}
+
+int32_t Player::getSpiritMagicAttack() const {
+	return getSpiritBaseAttackPower() + nonNegativeStorage(*this, SPIRIT_MAGIC_ATTACK_BONUS_STORAGE);
+}
+
+int32_t Player::getSpiritPhysicalDefense() const {
+	return getSpiritBaseDefensePower() + nonNegativeStorage(*this, SPIRIT_PHYSICAL_DEFENSE_BONUS_STORAGE);
+}
+
+int32_t Player::getSpiritMagicDefense() const {
+	return getSpiritBaseDefensePower() + nonNegativeStorage(*this, SPIRIT_MAGIC_DEFENSE_BONUS_STORAGE);
+}
+
 bool Player::isRandomMounted() const {
 	return randomMount;
 }

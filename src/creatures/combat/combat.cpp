@@ -124,37 +124,20 @@ CombatDamage Combat::getCombatDamage(const std::shared_ptr<Creature> &creature, 
 		if (creature->getCombatValues(min, max)) {
 			damage.primary.value = normal_random(min, max);
 		} else if (const auto &player = creature->getPlayer()) {
-			if (params.valueCallback) {
+			if (formulaType == COMBAT_FORMULA_LEVELMAGIC || formulaType == COMBAT_FORMULA_SKILL) {
+				// Legacy Tibia player formulas are deliberately disabled. New skills
+				// must explicitly choose one of the two Spirit formula types.
+				damage.primary.value = 0;
+				damage.secondary.value = 0;
+			} else if (formulaType == COMBAT_FORMULA_SPIRIT_PHYSICAL || formulaType == COMBAT_FORMULA_SPIRIT_MAGIC) {
+				const int32_t attribute = formulaType == COMBAT_FORMULA_SPIRIT_PHYSICAL
+					? player->getSpiritPhysicalAttack()
+					: player->getSpiritMagicAttack();
+				const int32_t minimum = static_cast<int32_t>(std::round(std::abs(attribute * mina + minb)));
+				const int32_t maximum = static_cast<int32_t>(std::round(std::abs(attribute * maxa + maxb)));
+				damage.primary.value = -normal_random(std::min(minimum, maximum), std::max(minimum, maximum));
+			} else if (params.valueCallback) {
 				params.valueCallback->getMinMaxValues(player, damage, params.useCharges);
-			} else if (formulaType == COMBAT_FORMULA_LEVELMAGIC) {
-				int32_t levelFormula = getLevelFormula(player, wheelSpell, damage);
-				damage.primary.value = normal_random(
-					static_cast<int32_t>(levelFormula * mina + minb),
-					static_cast<int32_t>(levelFormula * maxa + maxb)
-				);
-			} else if (formulaType == COMBAT_FORMULA_SKILL) {
-				const auto &tool = player->getWeapon();
-				const WeaponShared_ptr &weapon = g_weapons().getWeapon(tool);
-				if (weapon) {
-					damage.primary.value = normal_random(
-						static_cast<int32_t>(minb),
-						static_cast<int32_t>(weapon->getWeaponDamage(player, target, tool, true) * maxa + maxb)
-					);
-
-					damage.secondary.type = weapon->getElementType();
-					damage.secondary.value = weapon->getElementDamage(player, target, tool);
-					if (params.useCharges) {
-						auto charges = tool->getAttribute<uint16_t>(ItemAttribute_t::CHARGES);
-						if (charges != 0) {
-							g_game().transformItem(tool, tool->getID(), charges - 1);
-						}
-					}
-				} else {
-					damage.primary.value = normal_random(
-						static_cast<int32_t>(minb),
-						static_cast<int32_t>(maxb)
-					);
-				}
 			}
 		}
 
@@ -802,10 +785,6 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 		}
 	}
 
-	if (g_game().combatBlockHit(damage, caster, target, params.blockedByShield, params.blockedByArmor, params.itemId != 0)) {
-		return;
-	}
-
 	// Player attacking monster
 	if (attackerPlayer && targetMonster) {
 		const auto &slot = attackerPlayer->getPreyWithMonster(targetMonster->getRaceId());
@@ -835,6 +814,31 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 			damage.primary.value -= static_cast<int32_t>(std::ceil((damage.primary.value * slot->bonusPercentage) / 100));
 			damage.secondary.value -= static_cast<int32_t>(std::ceil((damage.secondary.value * slot->bonusPercentage) / 100));
 		}
+	}
+
+	// The Spirit defense model replaces Tibia armor/shield blocking. It runs
+	// after attacker-side bonuses and has diminishing returns:
+	// final = raw * 100 / (100 + defense).
+	auto applySpiritDefense = [&target](auto &component) {
+		if (component.value >= 0 || component.type == COMBAT_NONE || component.type == COMBAT_HEALING) {
+			return;
+		}
+		int32_t defense = 0;
+		if (const auto &targetPlayer = target->getPlayer()) {
+			defense = component.type == COMBAT_PHYSICALDAMAGE
+				? targetPlayer->getSpiritPhysicalDefense()
+				: targetPlayer->getSpiritMagicDefense();
+		} else {
+			defense = std::max<int32_t>(0, target->getDefense());
+		}
+		const int64_t raw = std::abs(static_cast<int64_t>(component.value));
+		component.value = -static_cast<int32_t>(std::max<int64_t>(1, (raw * 100 + 99 + defense) / (100 + defense)));
+	};
+	applySpiritDefense(damage.primary);
+	applySpiritDefense(damage.secondary);
+
+	if (g_game().combatBlockHit(damage, caster, target, false, false, params.itemId != 0)) {
+		return;
 	}
 
 	if (!target || !target->isAlive()) {
@@ -1265,7 +1269,8 @@ void Combat::setupChain(const std::shared_ptr<Weapon> &weapon) {
 
 	auto setCommonValues = [this, weapon](double formula, SoundEffect_t impactSound, uint32_t effect) {
 		double weaponSkillFormula = weapon->getChainSkillValue();
-		setPlayerCombatValues(COMBAT_FORMULA_SKILL, 0, 0, weaponSkillFormula ? weaponSkillFormula : formula, 0);
+		const double multiplier = weaponSkillFormula ? weaponSkillFormula : formula;
+		setPlayerCombatValues(COMBAT_FORMULA_SPIRIT_PHYSICAL, multiplier, 0, multiplier, 0);
 		setParam(COMBAT_PARAM_IMPACTSOUND, impactSound);
 		setParam(COMBAT_PARAM_EFFECT, effect);
 		setParam(COMBAT_PARAM_BLOCKARMOR, true);
@@ -1311,7 +1316,8 @@ void Combat::setupChain(const std::shared_ptr<Weapon> &weapon) {
 
 		auto it = elementEffects.find(weapon->getElementType());
 		if (it != elementEffects.end()) {
-			setPlayerCombatValues(COMBAT_FORMULA_LEVELMAGIC, 0, 0, g_configManager().getFloat(COMBAT_CHAIN_SKILL_FORMULA_WANDS_AND_RODS), 0);
+			const double multiplier = g_configManager().getFloat(COMBAT_CHAIN_SKILL_FORMULA_WANDS_AND_RODS);
+			setPlayerCombatValues(COMBAT_FORMULA_SPIRIT_MAGIC, multiplier, 0, multiplier, 0);
 			setParam(COMBAT_PARAM_EFFECT, it->second.first);
 			setParam(COMBAT_PARAM_CHAIN_EFFECT, it->second.second);
 		}

@@ -677,19 +677,7 @@ bool WeaponMelee::getSkillType(const std::shared_ptr<Player> &player, const std:
 }
 
 int32_t WeaponMelee::getElementDamage(const std::shared_ptr<Player> &player, const std::shared_ptr<Creature> &, const std::shared_ptr<Item> &item) const {
-	if (elementType == COMBAT_NONE) {
-		return 0;
-	}
-
-	const int32_t attackSkill = player->getWeaponSkill(item);
-	const int32_t attackValue = elementDamage;
-	const float attackFactor = player->getAttackFactor();
-	const uint32_t level = player->getLevel();
-
-	const int32_t maxValue = Weapons::getMaxWeaponDamage(level, attackSkill, attackValue, attackFactor, true);
-	const int32_t minValue = level / 5;
-
-	return -normal_random(minValue, static_cast<int32_t>(maxValue * player->getVocation()->meleeDamageMultiplier));
+	return 0;
 }
 
 int16_t WeaponMelee::getElementDamageValue() const {
@@ -697,28 +685,7 @@ int16_t WeaponMelee::getElementDamageValue() const {
 }
 
 int32_t WeaponMelee::getWeaponDamage(const std::shared_ptr<Player> &player, const std::shared_ptr<Creature> &, const std::shared_ptr<Item> &item, bool maxDamage /*= false*/) const {
-	const int32_t attackSkill = player->getWeaponSkill(item);
-	int32_t physicalAttack = std::max<int32_t>(0, item->getAttack());
-	const uint8_t extraProficiencyAttack = player->getEquippedWeaponProficiency().attack;
-	if (extraProficiencyAttack > 0) {
-		physicalAttack += extraProficiencyAttack;
-	}
-
-	const int32_t elementalAttack = getElementDamageValue();
-	const int32_t combinedAttack = physicalAttack + elementalAttack;
-
-	const float attackFactor = player->getAttackFactor();
-	const uint32_t level = player->getLevel();
-
-	const auto maxValue = static_cast<int32_t>(Weapons::getMaxWeaponDamage(level, attackSkill, combinedAttack, attackFactor, true) * player->getVocation()->meleeDamageMultiplier);
-
-	const int32_t minValue = physicalAttack > 0 ? level / 5 : 0;
-
-	if (maxDamage) {
-		return -maxValue;
-	}
-
-	return -normal_random(minValue, maxValue);
+	return -player->getSpiritPhysicalAttack();
 }
 
 WeaponDistance::WeaponDistance() {
@@ -929,34 +896,7 @@ bool WeaponDistance::useWeapon(const std::shared_ptr<Player> &player, const std:
 }
 
 int32_t WeaponDistance::getElementDamage(const std::shared_ptr<Player> &player, const std::shared_ptr<Creature> &target, const std::shared_ptr<Item> &item) const {
-	if (elementType == COMBAT_NONE) {
-		return 0;
-	}
-
-	int32_t attackValue = elementDamage;
-	if (item && player && item->getWeaponType() == WEAPON_AMMO) {
-		const auto &weapon = player->getWeapon(true);
-		if (weapon) {
-			attackValue += item->getAttack();
-			attackValue += weapon->getAttack();
-		}
-	}
-
-	const int32_t attackSkill = player->getSkillLevel(SKILL_DISTANCE);
-	const float attackFactor = player->getAttackFactor();
-
-	int32_t minValue = std::round(player->getLevel() / 5);
-	const int32_t maxValue = std::round((0.09f * attackFactor) * attackSkill * attackValue + minValue) / 2;
-
-	if (target) {
-		if (target->getPlayer()) {
-			minValue /= 4;
-		} else {
-			minValue /= 2;
-		}
-	}
-
-	return -normal_random(minValue, static_cast<int32_t>(maxValue * player->getVocation()->distDamageMultiplier));
+	return 0;
 }
 
 int16_t WeaponDistance::getElementDamageValue() const {
@@ -964,50 +904,7 @@ int16_t WeaponDistance::getElementDamageValue() const {
 }
 
 int32_t WeaponDistance::getWeaponDamage(const std::shared_ptr<Player> &player, const std::shared_ptr<Creature> &target, const std::shared_ptr<Item> &item, bool maxDamage /*= false*/) const {
-	int32_t attackValue = item->getAttack();
-	bool hasElement = false;
-
-	if (player && item && item->getWeaponType() == WEAPON_AMMO) {
-		const auto &weapon = player->getWeapon(true);
-		if (weapon) {
-			const ItemType &it = Item::items[item->getID()];
-			if (it.abilities && it.abilities->elementDamage != 0) {
-				attackValue += it.abilities->elementDamage;
-				hasElement = true;
-			}
-
-			attackValue += weapon->getAttack();
-		}
-	}
-
-	const uint8_t extraProficiencyAttack = player->getEquippedWeaponProficiency().attack;
-	if (extraProficiencyAttack > 0) {
-		attackValue += extraProficiencyAttack;
-	}
-
-	const int32_t attackSkill = player->getSkillLevel(SKILL_DISTANCE);
-	const float attackFactor = player->getAttackFactor();
-
-	int32_t minValue = player->getLevel() / 5;
-	int32_t maxValue = std::round((0.09f * attackFactor) * attackSkill * attackValue + minValue);
-	if (maxDamage) {
-		return -maxValue;
-	}
-
-	if (target && target->getPlayer()) {
-		if (hasElement) {
-			minValue /= 4;
-		} else {
-			minValue /= 2;
-		}
-	} else {
-		if (hasElement) {
-			maxValue /= 2;
-			minValue /= 2;
-		}
-	}
-
-	return -normal_random(minValue, (maxValue * static_cast<int32_t>(player->getVocation()->distDamageMultiplier)));
+	return -player->getSpiritPhysicalAttack();
 }
 
 bool WeaponDistance::getSkillType(const std::shared_ptr<Player> &player, const std::shared_ptr<Item> &, skills_t &skill, uint32_t &skillpoint) const {
@@ -1046,7 +943,7 @@ void WeaponWand::configureWeapon(const ItemType &it) {
 }
 
 int32_t WeaponWand::getWeaponDamage(const std::shared_ptr<Player> &player, const std::shared_ptr<Creature> &, const std::shared_ptr<Item> &, bool maxDamage /* = false*/) const {
-	return maxDamage ? -maxChange : -normal_random(minChange, maxChange);
+	return -player->getSpiritMagicAttack();
 }
 
 int16_t WeaponWand::getElementDamageValue() const {

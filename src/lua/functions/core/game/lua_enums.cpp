@@ -337,6 +337,8 @@ void LuaEnums::initCombatFormulaEnums(lua_State* L) {
 	registerEnum(L, COMBAT_FORMULA_UNDEFINED);
 	registerEnum(L, COMBAT_FORMULA_LEVELMAGIC);
 	registerEnum(L, COMBAT_FORMULA_SKILL);
+	registerEnum(L, COMBAT_FORMULA_SPIRIT_PHYSICAL);
+	registerEnum(L, COMBAT_FORMULA_SPIRIT_MAGIC);
 	registerEnum(L, COMBAT_FORMULA_DAMAGE);
 }
 

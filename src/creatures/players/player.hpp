@@ -852,6 +852,12 @@ public:
 
 	int32_t getArmor() const override;
 	int32_t getDefense(bool sendToClient = false) const override;
+	int32_t getSpiritBaseAttackPower() const;
+	int32_t getSpiritBaseDefensePower() const;
+	int32_t getSpiritPhysicalAttack() const;
+	int32_t getSpiritMagicAttack() const;
+	int32_t getSpiritPhysicalDefense() const;
+	int32_t getSpiritMagicDefense() const;
 	float getAttackFactor() const override;
 	float getDefenseFactor(bool sendToClient) const override;
 	float getMitigation() const override;

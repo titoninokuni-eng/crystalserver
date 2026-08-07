@@ -64,6 +64,12 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "getCharmChance", PlayerFunctions::luaPlayerGetCharmChance);
 	Lua::registerMethod(L, "Player", "resetOldCharms", PlayerFunctions::luaPlayerResetOldCharms);
 	Lua::registerMethod(L, "Player", "isPlayer", PlayerFunctions::luaPlayerIsPlayer);
+	Lua::registerMethod(L, "Player", "getSpiritBaseAttackPower", PlayerFunctions::luaPlayerGetSpiritBaseAttackPower);
+	Lua::registerMethod(L, "Player", "getSpiritBaseDefensePower", PlayerFunctions::luaPlayerGetSpiritBaseDefensePower);
+	Lua::registerMethod(L, "Player", "getSpiritPhysicalAttack", PlayerFunctions::luaPlayerGetSpiritPhysicalAttack);
+	Lua::registerMethod(L, "Player", "getSpiritMagicAttack", PlayerFunctions::luaPlayerGetSpiritMagicAttack);
+	Lua::registerMethod(L, "Player", "getSpiritPhysicalDefense", PlayerFunctions::luaPlayerGetSpiritPhysicalDefense);
+	Lua::registerMethod(L, "Player", "getSpiritMagicDefense", PlayerFunctions::luaPlayerGetSpiritMagicDefense);
 
 	Lua::registerMethod(L, "Player", "getGuid", PlayerFunctions::luaPlayerGetGuid);
 	Lua::registerMethod(L, "Player", "getIp", PlayerFunctions::luaPlayerGetIp);
@@ -6147,4 +6153,41 @@ int PlayerFunctions::luaPlayerSetWeeklyDeliveryUnknowns(lua_State* L) {
 		lua_pushnil(L);
 	}
 	return 1;
+}
+
+namespace {
+template <typename Getter>
+int pushSpiritAttribute(lua_State* L, Getter getter) {
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (!player) {
+		lua_pushnil(L);
+		return 1;
+	}
+	lua_pushnumber(L, ((*player).*getter)());
+	return 1;
+}
+} // namespace
+
+int PlayerFunctions::luaPlayerGetSpiritBaseAttackPower(lua_State* L) {
+	return pushSpiritAttribute(L, &Player::getSpiritBaseAttackPower);
+}
+
+int PlayerFunctions::luaPlayerGetSpiritBaseDefensePower(lua_State* L) {
+	return pushSpiritAttribute(L, &Player::getSpiritBaseDefensePower);
+}
+
+int PlayerFunctions::luaPlayerGetSpiritPhysicalAttack(lua_State* L) {
+	return pushSpiritAttribute(L, &Player::getSpiritPhysicalAttack);
+}
+
+int PlayerFunctions::luaPlayerGetSpiritMagicAttack(lua_State* L) {
+	return pushSpiritAttribute(L, &Player::getSpiritMagicAttack);
+}
+
+int PlayerFunctions::luaPlayerGetSpiritPhysicalDefense(lua_State* L) {
+	return pushSpiritAttribute(L, &Player::getSpiritPhysicalDefense);
+}
+
+int PlayerFunctions::luaPlayerGetSpiritMagicDefense(lua_State* L) {
+	return pushSpiritAttribute(L, &Player::getSpiritMagicDefense);
 }
