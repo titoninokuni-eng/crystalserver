@@ -1963,6 +1963,38 @@ CombatDamage Creature::getCombatDamage() const {
 	return m_combatDamage;
 }
 
+void Creature::applySpiritPhysicalDefenseReduction() {
+	spiritPhysicalDefenseReductionUntil = OTSYS_TIME() + 5000;
+}
+
+void Creature::applySpiritMagicDefenseReduction() {
+	spiritMagicDefenseReductionUntil = OTSYS_TIME() + 5000;
+}
+
+void Creature::applySpiritPhysicalAttackReduction() {
+	spiritPhysicalAttackReductionUntil = OTSYS_TIME() + 5000;
+}
+
+void Creature::applySpiritMagicAttackReduction() {
+	spiritMagicAttackReductionUntil = OTSYS_TIME() + 5000;
+}
+
+bool Creature::hasSpiritPhysicalDefenseReduction() const {
+	return OTSYS_TIME() < spiritPhysicalDefenseReductionUntil;
+}
+
+bool Creature::hasSpiritMagicDefenseReduction() const {
+	return OTSYS_TIME() < spiritMagicDefenseReductionUntil;
+}
+
+bool Creature::hasSpiritPhysicalAttackReduction() const {
+	return OTSYS_TIME() < spiritPhysicalAttackReductionUntil;
+}
+
+bool Creature::hasSpiritMagicAttackReduction() const {
+	return OTSYS_TIME() < spiritMagicAttackReductionUntil;
+}
+
 void Creature::attachEffectById(uint16_t id) {
 	auto it = std::ranges::find(attachedEffectList, id);
 	if (it != attachedEffectList.end()) {

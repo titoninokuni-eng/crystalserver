@@ -733,14 +733,14 @@ public:
 	void setCombatDamage(const CombatDamage &damage);
 	CombatDamage getCombatDamage() const;
 
-	void applySpiritPhysicalDefenseReduction() { spiritPhysicalDefenseReductionUntil = OTSYS_TIME() + 5000; }
-	void applySpiritMagicDefenseReduction() { spiritMagicDefenseReductionUntil = OTSYS_TIME() + 5000; }
-	void applySpiritPhysicalAttackReduction() { spiritPhysicalAttackReductionUntil = OTSYS_TIME() + 5000; }
-	void applySpiritMagicAttackReduction() { spiritMagicAttackReductionUntil = OTSYS_TIME() + 5000; }
-	bool hasSpiritPhysicalDefenseReduction() const { return OTSYS_TIME() < spiritPhysicalDefenseReductionUntil; }
-	bool hasSpiritMagicDefenseReduction() const { return OTSYS_TIME() < spiritMagicDefenseReductionUntil; }
-	bool hasSpiritPhysicalAttackReduction() const { return OTSYS_TIME() < spiritPhysicalAttackReductionUntil; }
-	bool hasSpiritMagicAttackReduction() const { return OTSYS_TIME() < spiritMagicAttackReductionUntil; }
+	void applySpiritPhysicalDefenseReduction();
+	void applySpiritMagicDefenseReduction();
+	void applySpiritPhysicalAttackReduction();
+	void applySpiritMagicAttackReduction();
+	bool hasSpiritPhysicalDefenseReduction() const;
+	bool hasSpiritMagicDefenseReduction() const;
+	bool hasSpiritPhysicalAttackReduction() const;
+	bool hasSpiritMagicAttackReduction() const;
 
 protected:
 	enum FlagAsyncClass_t : uint8_t {
