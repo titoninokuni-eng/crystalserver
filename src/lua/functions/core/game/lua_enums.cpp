@@ -340,6 +340,16 @@ void LuaEnums::initCombatFormulaEnums(lua_State* L) {
 	registerEnum(L, COMBAT_FORMULA_SPIRIT_PHYSICAL);
 	registerEnum(L, COMBAT_FORMULA_SPIRIT_MAGIC);
 	registerEnum(L, COMBAT_FORMULA_DAMAGE);
+	registerEnum(L, SPIRIT_ELEMENT_PHYSICAL);
+	registerEnum(L, SPIRIT_ELEMENT_FIRE);
+	registerEnum(L, SPIRIT_ELEMENT_HOLY);
+	registerEnum(L, SPIRIT_ELEMENT_ICE);
+	registerEnum(L, SPIRIT_ELEMENT_DARK);
+	registerEnum(L, SPIRIT_ELEMENT_CURSE);
+	registerEnum(L, SPIRIT_ELEMENT_EARTH);
+	registerEnum(L, SPIRIT_ELEMENT_POISON);
+	registerEnum(L, SPIRIT_ELEMENT_DARK_ENERGY);
+	registerEnum(L, SPIRIT_ELEMENT_GRAVITY);
 }
 
 void LuaEnums::initDirectionEnums(lua_State* L) {

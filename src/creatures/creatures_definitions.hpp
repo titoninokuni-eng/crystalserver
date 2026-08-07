@@ -282,6 +282,22 @@ enum CombatParam_t {
 	COMBAT_PARAM_CASTSOUND,
 	COMBAT_PARAM_IMPACTSOUND,
 	COMBAT_PARAM_CHAIN_EFFECT,
+	COMBAT_PARAM_SPIRIT_ELEMENT,
+};
+
+enum SpiritElement_t : uint8_t {
+	SPIRIT_ELEMENT_PHYSICAL,
+	SPIRIT_ELEMENT_FIRE,
+	SPIRIT_ELEMENT_HOLY,
+	SPIRIT_ELEMENT_ICE,
+	SPIRIT_ELEMENT_DARK,
+	SPIRIT_ELEMENT_CURSE,
+	SPIRIT_ELEMENT_EARTH,
+	SPIRIT_ELEMENT_POISON,
+	SPIRIT_ELEMENT_DARK_ENERGY,
+	SPIRIT_ELEMENT_GRAVITY,
+	SPIRIT_ELEMENT_COUNT,
+	SPIRIT_ELEMENT_NONE = 255,
 };
 
 enum CombatOrigin : uint8_t {
@@ -1719,6 +1735,7 @@ struct CombatDamage {
 	} primary, secondary;
 
 	CombatOrigin origin = ORIGIN_NONE;
+	SpiritElement_t spiritElement = SPIRIT_ELEMENT_NONE;
 	bool critical = false;
 	int affected = 1;
 	bool extension = false;

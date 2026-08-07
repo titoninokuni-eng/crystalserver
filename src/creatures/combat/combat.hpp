@@ -102,6 +102,7 @@ struct CombatParams {
 
 	ConditionType_t dispelType = CONDITION_NONE;
 	CombatType_t combatType = COMBAT_NONE;
+	SpiritElement_t spiritElement = SPIRIT_ELEMENT_NONE;
 	CombatOrigin origin = ORIGIN_SPELL;
 
 	uint16_t impactEffect = CONST_ME_NONE;

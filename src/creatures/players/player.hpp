@@ -858,6 +858,8 @@ public:
 	int32_t getSpiritMagicAttack() const;
 	int32_t getSpiritPhysicalDefense() const;
 	int32_t getSpiritMagicDefense() const;
+	int32_t getSpiritElementAttack(SpiritElement_t element) const;
+	int32_t getSpiritElementDefense(SpiritElement_t element) const;
 	float getAttackFactor() const override;
 	float getDefenseFactor(bool sendToClient) const override;
 	float getMitigation() const override;

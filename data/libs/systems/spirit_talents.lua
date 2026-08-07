@@ -1,7 +1,7 @@
 SpiritTalents = SpiritTalents or {}
 
 local T = SpiritTalents
-T.version = 2
+T.version = 4
 T.opcode = 72
 T.maxLevel = 100
 T.maxTotal = 50
@@ -9,6 +9,7 @@ T.maxNeutral = 10
 T.maxLegion = 40
 T.legionChoiceLevel = 20
 T.effectSubId = 9120
+T.regenerationSubId = 9121
 T.storage = {
 	legion = 760001,
 	piercingBonus = 760010,
@@ -17,6 +18,17 @@ T.storage = {
 	magicDefenseReductionChance = 760013,
 	physicalAttackReductionChance = 760014,
 	magicAttackReductionChance = 760015,
+	attackPowerBonus = 760016,
+	defensePowerBonus = 760017,
+	physicalAttackBonus = 760018,
+	magicAttackBonus = 760019,
+	physicalDefenseBonus = 760020,
+	magicDefenseBonus = 760021,
+	attackSpeedBonus = 760022,
+	healthRegeneration = 760023,
+	manaRegeneration = 760024,
+	elementAttackBase = 761000,
+	elementDefenseBase = 761100,
 	nodeBase = 760100,
 }
 T.keys = { legion = "spirit-talents.legion", history = "spirit-talents.history" }
@@ -79,16 +91,127 @@ for id, name in ipairs(neutralNames) do
 	})
 end
 
-for position = 1, 80 do
-	local id = 20 + position
-	local layer = math.floor((position - 1) / 10) + 1
-	local theme = natureThemes[((position - 1) % #natureThemes) + 1]
-	addNode({
-		id = id, legion = T.legions.nature, layer = layer, x = ((position - 1) % 10) + 1, y = layer,
-		cost = layer * 250, prerequisite = position > 10 and id - 10 or nil,
-		name = string.format("%s %s", theme[1], ({ "I", "II", "III", "IV", "V", "VI", "VII", "VIII" })[layer]),
-		description = "Manifestacao da Legiao Primordial.", effect = { type = theme[2], value = theme[3] * layer },
-	})
+-- Primordial vertical tree (bottom to top). Tier 7 deliberately has four
+-- terminal alternatives (83-86), keeping the legion catalog at exactly 80
+-- nodes while the remaining 28 tier-7 nodes merge into 14 tier-8 nodes.
+local primordialTiers = {
+	{ 21, 21 }, { 22, 23 }, { 24, 26 }, { 27, 30 },
+	{ 31, 38 }, { 39, 54 }, { 55, 86 }, { 87, 100 },
+}
+
+local primordialParents = {
+	[22] = { 21 }, [23] = { 21 },
+	[24] = { 22 }, [25] = { 22, 23 }, [26] = { 23 },
+	[27] = { 24 }, [28] = { 24, 25 }, [29] = { 25, 26 }, [30] = { 26 },
+}
+
+for parent = 27, 30 do
+	local firstChild = 31 + (parent - 27) * 2
+	primordialParents[firstChild] = { parent }
+	primordialParents[firstChild + 1] = { parent }
+end
+for parent = 31, 38 do
+	local firstChild = 39 + (parent - 31) * 2
+	primordialParents[firstChild] = { parent }
+	primordialParents[firstChild + 1] = { parent }
+end
+for parent = 39, 54 do
+	local firstChild = 55 + (parent - 39) * 2
+	primordialParents[firstChild] = { parent }
+	primordialParents[firstChild + 1] = { parent }
+end
+for child = 87, 100 do
+	local firstParent = 55 + (child - 87) * 2
+	primordialParents[child] = { firstParent, firstParent + 1 }
+end
+
+for tier, range in ipairs(primordialTiers) do
+	for id = range[1], range[2] do
+		local position = id - 20
+		local theme = natureThemes[((position - 1) % #natureThemes) + 1]
+		addNode({
+			id = id, legion = T.legions.nature, layer = tier,
+			x = id - range[1] + 1, y = tier, cost = tier * 250,
+			prerequisites = primordialParents[id],
+			name = string.format("%s T%d", theme[1], tier),
+			description = "Manifestacao da Legiao Primordial.",
+			effect = { type = theme[2], value = theme[3] * tier },
+		})
+	end
+end
+
+-- The remaining legions reuse the validated 80-node/8-tier graph. Their
+-- effects are intentionally data-driven placeholders and can be rebalanced
+-- without changing persistence, IDs or prerequisite validation.
+local legionCatalogs = {
+	{
+		first = 101, legion = T.legions.sun, label = "Solar",
+		themes = {
+			{ "Chama Ascendente", "attackPower", 1 }, { "Luz Incandescente", "magicAttack", 1 },
+			{ "Furia Solar", "fireAttack", 1 }, { "Julgamento Luminoso", "holyAttack", 1 },
+			{ "Coracao Radiante", "maxHealth", 1 }, { "Manto de Brasas", "physicalDefense", 1 },
+			{ "Escudo Sagrado", "magicDefense", 1 }, { "Pele Ignea", "fireDefense", 1 },
+			{ "Bencao da Aurora", "holyDefense", 1 }, { "Raio Perfurante", "piercingChance", 1 },
+		},
+	},
+	{
+		first = 181, legion = T.legions.cosmos, label = "Cosmica",
+		themes = {
+			{ "Pulso Estelar", "magicAttack", 1 }, { "Materia Escura", "darkEnergyAttack", 1 },
+			{ "Poco Gravitacional", "gravityAttack", 1 }, { "Reserva Astral", "maxMana", 1 },
+			{ "Passo Dimensional", "speed", 2 }, { "Mente do Infinito", "magicDefense", 1 },
+			{ "Vazio Protetor", "darkEnergyDefense", 1 }, { "Orbita Estavel", "gravityDefense", 1 },
+			{ "Desvio Espacial", "dodgeChance", 1 }, { "Convergencia", "attackPower", 1 },
+		},
+	},
+	{
+		first = 261, legion = T.legions.darkness, label = "Sombria",
+		themes = {
+			{ "Pacto Sombrio", "attackPower", 1 }, { "Toque da Morte", "darkAttack", 1 },
+			{ "Marca Maldita", "curseAttack", 1 }, { "Sangue Profano", "maxHealth", 1 },
+			{ "Golpe Oculto", "piercingChance", 1 }, { "Forma de Sombra", "dodgeChance", 1 },
+			{ "Manto Escuro", "darkDefense", 1 }, { "Selo Amaldicoado", "curseDefense", 1 },
+			{ "Fraqueza Corporal", "physicalAttackReductionChance", 1 },
+			{ "Ruina Mistica", "magicDefenseReductionChance", 1 },
+		},
+	},
+	{
+		first = 341, legion = T.legions.frost, label = "Nordica",
+		themes = {
+			{ "Forca do Inverno", "defensePower", 1 }, { "Lamina Glacial", "iceAttack", 1 },
+			{ "Sopro Boreal", "windAttack", 1 }, { "Sangue de Gigante", "maxHealth", 1 },
+			{ "Couraca Runica", "physicalDefense", 1 }, { "Vontade Ancestral", "magicDefense", 1 },
+			{ "Pele de Gelo", "iceDefense", 1 }, { "Manto dos Ventos", "windDefense", 1 },
+			{ "Passo na Nevasca", "dodgeChance", 1 },
+			{ "Impacto Congelante", "physicalDefenseReductionChance", 1 },
+		},
+	},
+}
+
+for _, catalog in ipairs(legionCatalogs) do
+	local shift = catalog.first - 21
+	for tier, range in ipairs(primordialTiers) do
+		for relativeId = range[1], range[2] do
+			local id = relativeId + shift
+			local position = relativeId - 20
+			local theme = catalog.themes[((position - 1) % #catalog.themes) + 1]
+			local prerequisites
+			if primordialParents[relativeId] then
+				prerequisites = {}
+				for _, parentId in ipairs(primordialParents[relativeId]) do
+					prerequisites[#prerequisites + 1] = parentId + shift
+				end
+			end
+			addNode({
+				id = id, legion = catalog.legion, layer = tier,
+				x = relativeId - range[1] + 1, y = tier, cost = tier * 250,
+				prerequisites = prerequisites,
+				name = string.format("%s T%d", theme[1], tier),
+				description = string.format("Manifestacao da Legiao %s.", catalog.label),
+				effect = { type = theme[2], value = theme[3] * tier },
+			})
+		end
+	end
 end
 
 function Player.getSpiritLegion(self)
@@ -164,6 +287,15 @@ function T.learn(player, id)
 			end
 		end
 		if not hasConnectedTalent then return false, "Aprenda primeiro um no conectado." end
+	elseif node.prerequisites then
+		local hasPreviousConnection = false
+		for _, prerequisiteId in ipairs(node.prerequisites) do
+			if player:hasSpiritTalent(prerequisiteId) then
+				hasPreviousConnection = true
+				break
+			end
+		end
+		if not hasPreviousConnection then return false, "Aprenda primeiro um no conectado da camada anterior." end
 	elseif node.prerequisite and not player:hasSpiritTalent(node.prerequisite) then
 		return false, "Pre-requisito nao aprendido."
 	end
@@ -187,9 +319,15 @@ function T.getEffectTotals(player)
 		earthAttack = 0, earthDefense = 0, poisonAttack = 0, poisonDefense = 0,
 		darkEnergyAttack = 0, darkEnergyDefense = 0,
 		gravityAttack = 0, gravityDefense = 0,
+		physicalElementAttack = 0, physicalElementDefense = 0,
 		piercingChance = 0, dodgeChance = 0,
 		physicalDefenseReductionChance = 0, magicDefenseReductionChance = 0,
 		physicalAttackReductionChance = 0, magicAttackReductionChance = 0,
+		attackSpeed = 0, healthRegeneration = 0, manaRegeneration = 0,
+		maxHealthFlat = 0, maxManaFlat = 0,
+		criticalChance = 0, criticalDamage = 0,
+		lifeLeechChance = 0, lifeLeechAmount = 0,
+		manaLeechChance = 0, manaLeechAmount = 0,
 	}
 	for id, node in pairs(T.nodes) do
 		if player:hasSpiritTalent(id) and totals[node.effect.type] ~= nil then
@@ -208,16 +346,57 @@ function T.applyEffects(player)
 	player:setStorageValue(T.storage.magicDefenseReductionChance, math.max(0, totals.magicDefenseReductionChance))
 	player:setStorageValue(T.storage.physicalAttackReductionChance, math.max(0, totals.physicalAttackReductionChance))
 	player:setStorageValue(T.storage.magicAttackReductionChance, math.max(0, totals.magicAttackReductionChance))
+	player:setStorageValue(T.storage.attackPowerBonus, math.max(0, totals.attackPower))
+	player:setStorageValue(T.storage.defensePowerBonus, math.max(0, totals.defensePower))
+	player:setStorageValue(T.storage.physicalAttackBonus, math.max(0, totals.physicalAttack))
+	player:setStorageValue(T.storage.magicAttackBonus, math.max(0, totals.magicAttack))
+	player:setStorageValue(T.storage.physicalDefenseBonus, math.max(0, totals.physicalDefense))
+	player:setStorageValue(T.storage.magicDefenseBonus, math.max(0, totals.magicDefense))
+	player:setStorageValue(T.storage.attackSpeedBonus, math.max(0, totals.attackSpeed))
+	player:setStorageValue(T.storage.healthRegeneration, math.max(0, totals.healthRegeneration))
+	player:setStorageValue(T.storage.manaRegeneration, math.max(0, totals.manaRegeneration))
+	local elementalTypes = {
+		"physicalElement", "fire", "holy", "ice", "dark",
+		"curse", "earth", "poison", "darkEnergy", "gravity",
+	}
+	for index, key in ipairs(elementalTypes) do
+		local attack = totals[key .. "Attack"] or 0
+		local defense = totals[key .. "Defense"] or 0
+		if key == "earth" then
+			attack = attack + (totals.earthDamage or 0)
+			defense = defense + (totals.earthResist or 0)
+		end
+		player:setStorageValue(T.storage.elementAttackBase + index - 1, attack)
+		player:setStorageValue(T.storage.elementDefenseBase + index - 1, defense)
+	end
 	local condition = Condition(CONDITION_ATTRIBUTES, CONDITIONID_DEFAULT, T.effectSubId)
 	condition:setParameter(CONDITION_PARAM_TICKS, -1)
 	condition:setParameter(CONDITION_PARAM_STAT_MAXHITPOINTSPERCENT, 100 + totals.maxHealth)
 	condition:setParameter(CONDITION_PARAM_STAT_MAXMANAPOINTSPERCENT, 100 + totals.maxMana)
+	condition:setParameter(CONDITION_PARAM_STAT_MAXHITPOINTS, totals.maxHealthFlat)
+	condition:setParameter(CONDITION_PARAM_STAT_MAXMANAPOINTS, totals.maxManaFlat)
+	condition:setParameter(CONDITION_PARAM_SKILL_CRITICAL_HIT_CHANCE, totals.criticalChance)
+	condition:setParameter(CONDITION_PARAM_SKILL_CRITICAL_HIT_DAMAGE, totals.criticalDamage)
+	condition:setParameter(CONDITION_PARAM_SKILL_LIFE_LEECH_CHANCE, totals.lifeLeechChance)
+	condition:setParameter(CONDITION_PARAM_SKILL_LIFE_LEECH_AMOUNT, totals.lifeLeechAmount)
+	condition:setParameter(CONDITION_PARAM_SKILL_MANA_LEECH_CHANCE, totals.manaLeechChance)
+	condition:setParameter(CONDITION_PARAM_SKILL_MANA_LEECH_AMOUNT, totals.manaLeechAmount)
 	condition:setParameter(CONDITION_PARAM_SKILL_MELEEPERCENT, 100 + totals.melee)
 	condition:setParameter(CONDITION_PARAM_SKILL_DISTANCEPERCENT, 100 + totals.distance)
 	condition:setParameter(CONDITION_PARAM_SKILL_SHIELDPERCENT, 100 + totals.shield)
 	condition:setParameter(CONDITION_PARAM_STAT_MAGICPOINTSPERCENT, 100 + totals.magic)
 	condition:setParameter(CONDITION_PARAM_SPEED, totals.speed)
 	player:addCondition(condition)
+	player:removeCondition(CONDITION_REGENERATION, CONDITIONID_DEFAULT, T.regenerationSubId)
+	if totals.healthRegeneration > 0 or totals.manaRegeneration > 0 then
+		local regeneration = Condition(CONDITION_REGENERATION, CONDITIONID_DEFAULT, T.regenerationSubId)
+		regeneration:setParameter(CONDITION_PARAM_TICKS, -1)
+		regeneration:setParameter(CONDITION_PARAM_HEALTHTICKS, 1000)
+		regeneration:setParameter(CONDITION_PARAM_HEALTHGAIN, totals.healthRegeneration)
+		regeneration:setParameter(CONDITION_PARAM_MANATICKS, 1000)
+		regeneration:setParameter(CONDITION_PARAM_MANAGAIN, totals.manaRegeneration)
+		player:addCondition(regeneration)
+	end
 end
 
 function T.respec(player)

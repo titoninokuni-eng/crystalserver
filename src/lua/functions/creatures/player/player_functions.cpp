@@ -70,6 +70,9 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "getSpiritMagicAttack", PlayerFunctions::luaPlayerGetSpiritMagicAttack);
 	Lua::registerMethod(L, "Player", "getSpiritPhysicalDefense", PlayerFunctions::luaPlayerGetSpiritPhysicalDefense);
 	Lua::registerMethod(L, "Player", "getSpiritMagicDefense", PlayerFunctions::luaPlayerGetSpiritMagicDefense);
+	Lua::registerMethod(L, "Player", "getSpiritElementAttack", PlayerFunctions::luaPlayerGetSpiritElementAttack);
+	Lua::registerMethod(L, "Player", "getSpiritElementDefense", PlayerFunctions::luaPlayerGetSpiritElementDefense);
+	Lua::registerMethod(L, "Player", "getSpiritAttackSpeed", PlayerFunctions::luaPlayerGetSpiritAttackSpeed);
 
 	Lua::registerMethod(L, "Player", "getGuid", PlayerFunctions::luaPlayerGetGuid);
 	Lua::registerMethod(L, "Player", "getIp", PlayerFunctions::luaPlayerGetIp);
@@ -6190,4 +6193,25 @@ int PlayerFunctions::luaPlayerGetSpiritPhysicalDefense(lua_State* L) {
 
 int PlayerFunctions::luaPlayerGetSpiritMagicDefense(lua_State* L) {
 	return pushSpiritAttribute(L, &Player::getSpiritMagicDefense);
+}
+
+int PlayerFunctions::luaPlayerGetSpiritElementAttack(lua_State* L) {
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (!player) return 0;
+	lua_pushnumber(L, player->getSpiritElementAttack(Lua::getNumber<SpiritElement_t>(L, 2)));
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetSpiritElementDefense(lua_State* L) {
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (!player) return 0;
+	lua_pushnumber(L, player->getSpiritElementDefense(Lua::getNumber<SpiritElement_t>(L, 2)));
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetSpiritAttackSpeed(lua_State* L) {
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (!player) return 0;
+	lua_pushnumber(L, player->getAttackSpeed());
+	return 1;
 }

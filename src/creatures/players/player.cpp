@@ -7185,8 +7185,9 @@ uint32_t Player::getAttackSpeed() const {
 		}
 	}
 
-	uint32_t attackSpeed = vocation->getAttackSpeed() - modifiers;
-	return attackSpeed;
+	const uint32_t attackSpeed = vocation->getAttackSpeed() - modifiers;
+	const int32_t spiritBonus = std::max<int32_t>(0, getStorageValue(760022));
+	return std::max<uint32_t>(100, static_cast<uint32_t>(std::round(attackSpeed * 10000.0 / (10000 + spiritBonus))));
 }
 
 double Player::getLostPercent() const {
@@ -12046,6 +12047,8 @@ constexpr uint32_t SPIRIT_PHYSICAL_ATTACK_BONUS_STORAGE = 760018;
 constexpr uint32_t SPIRIT_MAGIC_ATTACK_BONUS_STORAGE = 760019;
 constexpr uint32_t SPIRIT_PHYSICAL_DEFENSE_BONUS_STORAGE = 760020;
 constexpr uint32_t SPIRIT_MAGIC_DEFENSE_BONUS_STORAGE = 760021;
+constexpr uint32_t SPIRIT_ELEMENT_ATTACK_STORAGE_BASE = 761000;
+constexpr uint32_t SPIRIT_ELEMENT_DEFENSE_STORAGE_BASE = 761100;
 
 int32_t nonNegativeStorage(const Player &player, uint32_t key) {
 	return std::max<int32_t>(0, player.getStorageValue(key));
@@ -12120,6 +12123,20 @@ int32_t Player::getSpiritPhysicalDefense() const {
 
 int32_t Player::getSpiritMagicDefense() const {
 	return getSpiritBaseDefensePower() + nonNegativeStorage(*this, SPIRIT_MAGIC_DEFENSE_BONUS_STORAGE);
+}
+
+int32_t Player::getSpiritElementAttack(SpiritElement_t element) const {
+	if (element >= SPIRIT_ELEMENT_COUNT) {
+		return 0;
+	}
+	return getStorageValue(SPIRIT_ELEMENT_ATTACK_STORAGE_BASE + static_cast<uint32_t>(element));
+}
+
+int32_t Player::getSpiritElementDefense(SpiritElement_t element) const {
+	if (element >= SPIRIT_ELEMENT_COUNT) {
+		return 0;
+	}
+	return getStorageValue(SPIRIT_ELEMENT_DEFENSE_STORAGE_BASE + static_cast<uint32_t>(element));
 }
 
 bool Player::isRandomMounted() const {

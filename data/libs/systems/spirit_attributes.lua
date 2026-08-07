@@ -27,16 +27,16 @@ A.config = {
 -- Stable logical damage schools. The legion names are presentation names;
 -- persisted legion IDs remain unchanged for backward compatibility.
 A.elements = {
-	{ key = "fire", label = "Fogo", legion = "Fogo", native = true },
-	{ key = "holy", label = "Holy", legion = "Fogo", native = true },
-	{ key = "ice", label = "Gelo", legion = "Nordica", native = true },
-	{ key = "wind", label = "Vento", legion = "Nordica", native = false },
-	{ key = "dark", label = "Dark", legion = "Sombras", native = true },
-	{ key = "curse", label = "Maldicoes", legion = "Sombras", native = false },
-	{ key = "earth", label = "Terra", legion = "Primordial", native = true },
-	{ key = "poison", label = "Veneno", legion = "Primordial", native = false },
-	{ key = "darkEnergy", label = "Energia Escura", legion = "Vazio", native = true },
-	{ key = "gravity", label = "Gravidade", legion = "Vazio", native = false },
+	{ id = SPIRIT_ELEMENT_FIRE, key = "fire", label = "Fogo" },
+	{ id = SPIRIT_ELEMENT_HOLY, key = "holy", label = "Divino" },
+	{ id = SPIRIT_ELEMENT_ICE, key = "ice", label = "Gelo" },
+	{ id = SPIRIT_ELEMENT_PHYSICAL, key = "physicalElement", label = "Fisico" },
+	{ id = SPIRIT_ELEMENT_DARK, key = "dark", label = "Sombrio" },
+	{ id = SPIRIT_ELEMENT_CURSE, key = "curse", label = "Maldicoes" },
+	{ id = SPIRIT_ELEMENT_EARTH, key = "earth", label = "Terra" },
+	{ id = SPIRIT_ELEMENT_POISON, key = "poison", label = "Veneno" },
+	{ id = SPIRIT_ELEMENT_DARK_ENERGY, key = "darkEnergy", label = "Energia Escura" },
+	{ id = SPIRIT_ELEMENT_GRAVITY, key = "gravity", label = "Gravidade" },
 }
 
 -- Gains applied for each level reached. Level 1 starts from the configured
@@ -113,13 +113,12 @@ end
 
 function A.get(player)
 	local talents = talentTotals(player)
-	local progression = A.getProgressionTotals(player)
-	local attackPower = A.config.baseAttackPower + progression.attackPower + (talents.attackPower or 0)
-	local defensePower = A.config.baseDefensePower + progression.defensePower + (talents.defensePower or 0)
-	local physicalAttack = attackPower + (talents.physicalAttack or 0)
-	local magicAttack = attackPower + (talents.magicAttack or 0)
-	local physicalDefense = defensePower + (talents.physicalDefense or 0)
-	local magicDefense = defensePower + (talents.magicDefense or 0)
+	local attackPower = player:getSpiritBaseAttackPower()
+	local defensePower = player:getSpiritBaseDefensePower()
+	local physicalAttack = player:getSpiritPhysicalAttack()
+	local magicAttack = player:getSpiritMagicAttack()
+	local physicalDefense = player:getSpiritPhysicalDefense()
+	local magicDefense = player:getSpiritMagicDefense()
 	local vocation = player:getVocation()
 
 	-- Keep bonuses granted by equipment and talents above the native spirit bases.
@@ -129,12 +128,9 @@ function A.get(player)
 	local elementalAttack = {}
 	local elementalDefense = {}
 	for _, element in ipairs(A.elements) do
-		elementalAttack[element.key] = talents[element.key .. "Attack"] or 0
-		elementalDefense[element.key] = talents[element.key .. "Defense"] or 0
+		elementalAttack[element.key] = player:getSpiritElementAttack(element.id)
+		elementalDefense[element.key] = player:getSpiritElementDefense(element.id)
 	end
-	-- Compatibility with the first Nature/Primordial node definitions.
-	elementalAttack.earth = elementalAttack.earth + (talents.earthDamage or 0)
-	elementalDefense.earth = elementalDefense.earth + (talents.earthResist or 0)
 
 	return {
 		attackPower = attackPower,
@@ -143,12 +139,16 @@ function A.get(player)
 		maxHealth = player:getMaxHealth(),
 		mana = player:getMana(),
 		maxMana = player:getMaxMana(),
+		maxHealthFlatBonus = talents.maxHealthFlat or 0,
+		maxHealthPercentBonus = talents.maxHealth or 0,
+		maxManaFlatBonus = talents.maxManaFlat or 0,
+		maxManaPercentBonus = talents.maxMana or 0,
 		physicalAttack = physicalAttack,
 		magicAttack = magicAttack,
 		physicalDefense = physicalDefense,
 		magicDefense = magicDefense,
-		physicalReduction = math.min(A.config.maximumDefensePercent, physicalDefense * A.config.defensePercentPerPoint),
-		magicReduction = math.min(A.config.maximumDefensePercent, magicDefense * A.config.defensePercentPerPoint),
+		physicalReduction = math.floor((physicalDefense * 100) / (100 + physicalDefense)),
+		magicReduction = math.floor((magicDefense * 100) / (100 + magicDefense)),
 		criticalChance = A.config.baseCriticalChance + criticalChanceBonus,
 		criticalDamage = A.config.baseCriticalDamage + criticalDamageBonus,
 		piercingChance = A.config.basePiercingChance + (talents.piercingChance or 0),
@@ -157,12 +157,12 @@ function A.get(player)
 		magicDefenseReductionChance = A.config.baseMagicDefenseReductionChance + (talents.magicDefenseReductionChance or 0),
 		physicalAttackReductionChance = A.config.basePhysicalAttackReductionChance + (talents.physicalAttackReductionChance or 0),
 		magicAttackReductionChance = A.config.baseMagicAttackReductionChance + (talents.magicAttackReductionChance or 0),
-		attackSpeed = vocation:getAttackSpeed(),
+		attackSpeed = player:getSpiritAttackSpeed(),
 		movementSpeed = player:getSpeed(),
-		healthRegenerationAmount = vocation:getHealthGainAmount(),
-		healthRegenerationTicks = vocation:getHealthGainTicks(),
-		manaRegenerationAmount = vocation:getManaGainAmount(),
-		manaRegenerationTicks = vocation:getManaGainTicks(),
+		healthRegenerationAmount = math.floor(vocation:getHealthGainAmount() * 1000 / math.max(1, vocation:getHealthGainTicks())) + math.max(0, player:getStorageValue(760023)),
+		healthRegenerationTicks = 1000,
+		manaRegenerationAmount = math.floor(vocation:getManaGainAmount() * 1000 / math.max(1, vocation:getManaGainTicks())) + math.max(0, player:getStorageValue(760024)),
+		manaRegenerationTicks = 1000,
 		lifeLeechChance = player:getSkillLevel(SKILL_LIFE_LEECH_CHANCE),
 		lifeLeechAmount = player:getSkillLevel(SKILL_LIFE_LEECH_AMOUNT),
 		manaLeechChance = player:getSkillLevel(SKILL_MANA_LEECH_CHANCE),

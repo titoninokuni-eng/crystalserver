@@ -45,6 +45,9 @@ class PlayerFunctions {
 	static int luaPlayerGetSpiritMagicAttack(lua_State* L);
 	static int luaPlayerGetSpiritPhysicalDefense(lua_State* L);
 	static int luaPlayerGetSpiritMagicDefense(lua_State* L);
+	static int luaPlayerGetSpiritElementAttack(lua_State* L);
+	static int luaPlayerGetSpiritElementDefense(lua_State* L);
+	static int luaPlayerGetSpiritAttackSpeed(lua_State* L);
 
 	static int luaPlayerGetGuid(lua_State* L);
 	static int luaPlayerGetIp(lua_State* L);
