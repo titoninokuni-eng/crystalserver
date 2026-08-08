@@ -48,7 +48,9 @@ function status.onSay(player)
 	lines[#lines + 1] = ""
 	lines[#lines + 1] = "[ATAQUES ELEMENTAIS]"
 	for _, element in ipairs(SpiritAttributes.elements) do
-		lines[#lines + 1] = string.format("%s: +%d%%", element.label, attributes.elementalAttack[element.key])
+		local weaponPower = attributes.weaponElementalPower[element.key] or 0
+		local weaponText = weaponPower > 0 and string.format(" | Poder da arma: +%d", weaponPower) or ""
+		lines[#lines + 1] = string.format("%s: +%d%%%s", element.label, attributes.elementalAttack[element.key], weaponText)
 	end
 
 	lines[#lines + 1] = ""

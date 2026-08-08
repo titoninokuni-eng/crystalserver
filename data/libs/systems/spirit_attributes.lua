@@ -127,9 +127,26 @@ function A.get(player)
 
 	local elementalAttack = {}
 	local elementalDefense = {}
+	local weaponElementalPower = {}
 	for _, element in ipairs(A.elements) do
 		elementalAttack[element.key] = player:getSpiritElementAttack(element.id)
 		elementalDefense[element.key] = player:getSpiritElementDefense(element.id)
+		weaponElementalPower[element.key] = 0
+	end
+	local elementKeyByCombatType = {
+		[COMBAT_FIREDAMAGE] = "fire", [COMBAT_HOLYDAMAGE] = "holy",
+		[COMBAT_ICEDAMAGE] = "ice", [COMBAT_DEATHDAMAGE] = "dark",
+		[COMBAT_EARTHDAMAGE] = "earth", [COMBAT_ENERGYDAMAGE] = "darkEnergy",
+	}
+	for _, slot in ipairs({ CONST_SLOT_RIGHT, CONST_SLOT_LEFT }) do
+		local item = player:getSlotItem(slot)
+		if item then
+			local itemType = ItemType(item:getId())
+			local elementKey = elementKeyByCombatType[itemType:getElementType()]
+			if elementKey then
+				weaponElementalPower[elementKey] = weaponElementalPower[elementKey] + itemType:getElementDamage()
+			end
+		end
 	end
 
 	return {
@@ -167,6 +184,7 @@ function A.get(player)
 		manaLeechAmount = player:getEffectiveSkillLevel(SKILL_MANA_LEECH_AMOUNT),
 		elementalAttack = elementalAttack,
 		elementalDefense = elementalDefense,
+		weaponElementalPower = weaponElementalPower,
 	}
 end
 

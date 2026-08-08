@@ -40,9 +40,9 @@
 #include "creatures/players/player.hpp"
 #include "utils/tools.hpp"
 
-static SpiritElement_t inferSpiritElement(const CombatDamage &damage) {
-	if (damage.spiritElement < SPIRIT_ELEMENT_COUNT) return damage.spiritElement;
-	switch (damage.primary.type) {
+static SpiritElement_t inferSpiritElement(CombatType_t combatType, SpiritElement_t explicitElement = SPIRIT_ELEMENT_NONE) {
+	if (explicitElement < SPIRIT_ELEMENT_COUNT) return explicitElement;
+	switch (combatType) {
 		// Physical is a second-layer damage family, not an elemental school.
 		// Wind damage must be opted into explicitly with the spirit element param.
 		case COMBAT_PHYSICALDAMAGE: return SPIRIT_ELEMENT_NONE;
@@ -51,6 +51,7 @@ static SpiritElement_t inferSpiritElement(const CombatDamage &damage) {
 		case COMBAT_ICEDAMAGE: return SPIRIT_ELEMENT_ICE;
 		case COMBAT_DEATHDAMAGE: return SPIRIT_ELEMENT_DARK;
 		case COMBAT_EARTHDAMAGE: return SPIRIT_ELEMENT_EARTH;
+		case COMBAT_ENERGYDAMAGE: return SPIRIT_ELEMENT_DARK_ENERGY;
 		default: return SPIRIT_ELEMENT_NONE;
 	}
 }
@@ -840,8 +841,7 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 	// The Spirit defense model replaces Tibia armor/shield blocking. It runs
 	// after attacker-side bonuses and has diminishing returns:
 	// final = raw * 100 / (100 + defense).
-	const SpiritElement_t spiritElement = inferSpiritElement(damage);
-	auto applySpiritDefense = [&target, &damage, spiritElement](auto &component) {
+	auto applySpiritDefense = [&target, &damage](auto &component) {
 		if (component.value >= 0 || component.type == COMBAT_NONE || component.type == COMBAT_HEALING) {
 			return;
 		}
@@ -858,8 +858,9 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 		}
 		const int64_t raw = std::abs(static_cast<int64_t>(component.value));
 		component.value = -static_cast<int32_t>(std::max<int64_t>(1, (raw * 100 + 99 + defense) / (100 + defense)));
-		if (const auto &targetPlayer = target->getPlayer(); targetPlayer && spiritElement < SPIRIT_ELEMENT_COUNT) {
-			const int32_t resistance = std::clamp(targetPlayer->getSpiritElementDefense(spiritElement), -200, 95);
+		const SpiritElement_t componentElement = inferSpiritElement(component.type, damage.spiritElement);
+		if (const auto &targetPlayer = target->getPlayer(); targetPlayer && componentElement < SPIRIT_ELEMENT_COUNT) {
+			const int32_t resistance = std::clamp(targetPlayer->getSpiritElementDefense(componentElement), -200, 95);
 			component.value = static_cast<int32_t>(std::round(component.value * (100 - resistance) / 100.0));
 			component.value = std::min<int32_t>(-1, component.value);
 		}
@@ -2578,12 +2579,15 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 	}
 
 	if (const auto &player = caster->getPlayer()) {
-		const SpiritElement_t spiritElement = inferSpiritElement(damage);
-		if (spiritElement < SPIRIT_ELEMENT_COUNT) {
-			const double multiplier = 1.0 + static_cast<double>(player->getSpiritElementAttack(spiritElement)) / 100.0;
-			damage.primary.value = static_cast<int32_t>(std::round(damage.primary.value * multiplier));
-			damage.secondary.value = static_cast<int32_t>(std::round(damage.secondary.value * multiplier));
-		}
+		auto applySpiritElementAttack = [&player, &damage](auto &component) {
+			if (component.value == 0 || component.type == COMBAT_NONE || component.type == COMBAT_HEALING) return;
+			const SpiritElement_t componentElement = inferSpiritElement(component.type, damage.spiritElement);
+			if (componentElement >= SPIRIT_ELEMENT_COUNT) return;
+			const double multiplier = 1.0 + static_cast<double>(player->getSpiritElementAttack(componentElement)) / 100.0;
+			component.value = static_cast<int32_t>(std::round(component.value * multiplier));
+		};
+		applySpiritElementAttack(damage.primary);
+		applySpiritElementAttack(damage.secondary);
 		int32_t baseCriticalHitChance = static_cast<int32_t>(player->getSkillLevel(SKILL_CRITICAL_HIT_CHANCE));
 		baseCriticalHitChance += damage.criticalChance;
 
