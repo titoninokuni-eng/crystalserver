@@ -122,8 +122,8 @@ function A.get(player)
 	local vocation = player:getVocation()
 
 	-- Keep bonuses granted by equipment and talents above the native spirit bases.
-	local criticalChanceBonus = math.max(0, player:getSkillLevel(SKILL_CRITICAL_HIT_CHANCE) - A.config.baseCriticalChance)
-	local criticalDamageBonus = math.max(0, player:getSkillLevel(SKILL_CRITICAL_HIT_DAMAGE) - A.config.baseCriticalDamage)
+	local criticalChanceBonus = math.max(0, player:getEffectiveSkillLevel(SKILL_CRITICAL_HIT_CHANCE) - A.config.baseCriticalChance)
+	local criticalDamageBonus = math.max(0, player:getEffectiveSkillLevel(SKILL_CRITICAL_HIT_DAMAGE) - A.config.baseCriticalDamage)
 
 	local elementalAttack = {}
 	local elementalDefense = {}
@@ -163,8 +163,8 @@ function A.get(player)
 		healthRegenerationTicks = 1000,
 		manaRegenerationAmount = math.floor(vocation:getManaGainAmount() * 1000 / math.max(1, vocation:getManaGainTicks())) + math.max(0, player:getStorageValue(760024)),
 		manaRegenerationTicks = 1000,
-		lifeLeechAmount = player:getSkillLevel(SKILL_LIFE_LEECH_AMOUNT),
-		manaLeechAmount = player:getSkillLevel(SKILL_MANA_LEECH_AMOUNT),
+		lifeLeechAmount = player:getEffectiveSkillLevel(SKILL_LIFE_LEECH_AMOUNT),
+		manaLeechAmount = player:getEffectiveSkillLevel(SKILL_MANA_LEECH_AMOUNT),
 		elementalAttack = elementalAttack,
 		elementalDefense = elementalDefense,
 	}
